@@ -245,7 +245,11 @@ elif view == "🗺️ City map":
         url = ("https://www.openstreetmap.org/export/embed.html"
                f"?bbox={lon - 0.15},{lat - 0.1},{lon + 0.15},{lat + 0.1}"
                f"&layer=mapnik&marker={lat},{lon}")
+        st.write(f'📍 {info["name"]} (lat {lat:.2f}, lon {lon:.2f})')
+        st.markdown(f"[Open this city in Google Maps](https://www.google.com/maps?q={lat},{lon})")
         components.iframe(url, height=450)
+    else:
+        st.info("Enter a valid city name above to see its map.")
 
 else:
     other = st.text_input("Second city", "Bengaluru").strip()
