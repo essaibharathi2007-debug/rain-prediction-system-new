@@ -70,6 +70,7 @@ header[data-testid="stHeader"] { background: transparent; }
 .dial span { font-size: .85rem; color: #9fb4d6; }
 .result h2 { font-size: 1.6rem; padding: 0; }
 .result p { color: #c3d3ee; margin: .5rem 0 0; }
+[data-testid="stMetric"] * , [data-baseweb="tab"] p { color: #eef4ff; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -97,11 +98,21 @@ def fetch_weather(city):
         "longitude": place["longitude"],
         "hourly": "relative_humidity_2m,pressure_msl,temperature_2m,wind_speed_10m",
         "timezone": "auto",
-        "forecast_days": 1,
+        "forecast_days": 7,
     }, timeout=10)
     res.raise_for_status()
     h = res.json()["hourly"]
+    days = pd.DataFrame({
+        "Date": [t[:10] for t in h["time"][15::24]],
+        "Humidity3pm": h["relative_humidity_2m"][15::24],
+        "Pressure3pm": h["pressure_msl"][15::24],
+        "Temp3pm": h["temperature_2m"][15::24],
+        "WindSpeed3pm": h["wind_speed_10m"][15::24],
+    }).dropna()
     return {
+        "lat": place["latitude"],
+        "lon": place["longitude"],
+        "days": days,
         "name": f'{place["name"]}, {place.get("country", "")}',
         "humidity": float(h["relative_humidity_2m"][15]),
         "pressure": float(h["pressure_msl"][15]),
@@ -197,6 +208,53 @@ with right:
     else:
         card("", 0, "–", "#8fd3ff",
              "Ready when you are", "Adjust the sliders, then analyze the weather.")
+
+def rain_chances(days):
+    features = days[["Humidity3pm", "Pressure3pm", "Temp3pm", "WindSpeed3pm"]]
+    yes = list(model.classes_).index("Yes")
+    return (model.predict_proba(features)[:, yes] * 100).round()
+
+
+def safe_fetch(name):
+    try:
+        data = fetch_weather(name)
+    except Exception:
+        st.warning(f"Could not load weather for {name}. Try again later.")
+        return None
+    if data is None:
+        st.warning(f"City not found: {name}")
+    return data
+
+
+info = safe_fetch(city) if city else None
+week_tab, map_tab, compare_tab = st.tabs(["📈 7 days", "🗺️ City map", "⚖️ Compare cities"])
+
+with week_tab:
+    if info:
+        week = info["days"].assign(**{"Rain chance (%)": rain_chances(info["days"])}).set_index("Date")
+        st.markdown("**Rain chance for the day after each date**")
+        st.bar_chart(week["Rain chance (%)"])
+        st.markdown("**3 pm temperature (°C) and humidity (%)**")
+        st.line_chart(week[["Temp3pm", "Humidity3pm"]])
+
+with map_tab:
+    if info:
+        st.map(pd.DataFrame({"lat": [info["lat"]], "lon": [info["lon"]]}), zoom=9)
+
+with compare_tab:
+    other = st.text_input("Second city", "Bengaluru").strip()
+    second = safe_fetch(other) if other else None
+    if info and second:
+        for column, data in zip(st.columns(2), (info, second)):
+            today = data["days"].iloc[:1]
+            with column:
+                st.subheader(data["name"])
+                st.metric("Rain chance tomorrow", f"{rain_chances(today)[0]:.0f}%")
+                row = today.iloc[0]
+                st.write(f'Humidity: {row["Humidity3pm"]:.0f}%')
+                st.write(f'Pressure: {row["Pressure3pm"]:.0f} hPa')
+                st.write(f'Temperature: {row["Temp3pm"]:.1f} °C')
+                st.write(f'Wind: {row["WindSpeed3pm"]:.0f} km/h')
 
 if st.session_state.get("history"):
     st.subheader("🕘 Prediction history")
