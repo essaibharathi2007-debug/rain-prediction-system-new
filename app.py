@@ -1,125 +1,138 @@
-
 import streamlit as st
 import joblib
 import pandas as pd
 
-st.set_page_config(
-    page_title="AI Rain Predictor",
-    page_icon="🌧️",
-    layout="wide"
-)
+st.set_page_config(page_title="AI Rain Predictor", page_icon="🌧️", layout="wide")
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&display=swap');
+
 .stApp {
-    background: linear-gradient(135deg, #081426, #102b46);
-    color: white;
+    background: radial-gradient(900px 500px at 85% 0%, #1d3f6e 0%, transparent 65%), #0a1224;
 }
-.block-container {
-    padding-top: 2rem;
+.stApp, .stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp button {
+    font-family: 'Sora', sans-serif;
+    color: #eef4ff;
 }
-h1, h2, h3, p, label {
-    color: white !important;
+header[data-testid="stHeader"] { background: transparent; }
+.block-container { max-width: 1120px; padding-top: 3rem; }
+
+.hero h1 { font-size: clamp(2rem, 4.5vw, 3.4rem); font-weight: 700; letter-spacing: -0.03em; padding: 0; }
+.hero p { color: #9fb4d6; font-weight: 300; margin: .5rem 0 2rem; }
+
+[data-testid="stSidebar"] { background: #0d1830; border-right: 1px solid #22355a; }
+
+/* Input card */
+[data-testid="stForm"] {
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(160,195,255,.16);
+    border-radius: 24px;
+    padding: 1.75rem;
 }
-[data-testid="stSidebar"] {
-    background: #0b1d32;
+[data-testid="stFormSubmitButton"] button {
+    background: #8fd3ff;
+    border: 0;
+    border-radius: 999px;
+    min-height: 52px;
+    margin-top: .75rem;
 }
-[data-testid="stMetric"] {
-    background: #173653;
-    padding: 18px;
-    border-radius: 14px;
-    border: 1px solid #285477;
+[data-testid="stFormSubmitButton"] button p { color: #07142b; font-weight: 600; }
+[data-testid="stFormSubmitButton"] button:hover { background: #b9e4ff; }
+
+/* Result card */
+.result {
+    border-radius: 24px;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    border: 1px solid rgba(160,195,255,.16);
+    background: rgba(255,255,255,.04);
 }
-div[data-baseweb="input"] input {
-    background: #eaf4ff;
-    color: #102a43;
-    border-radius: 8px;
+.result.rain { background: linear-gradient(160deg, #1f4f8f, #122447); }
+.result.clear { background: linear-gradient(160deg, #8a5a14, #2b2440); }
+.dial {
+    width: 210px; height: 210px; margin: 0 auto 1.5rem;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: conic-gradient(var(--c) calc(var(--v) * 1%), rgba(255,255,255,.12) 0);
 }
-div.stButton > button {
-    background: linear-gradient(90deg, #00b4d8, #0077b6);
-    color: white;
-    border: none;
-    border-radius: 12px;
-    height: 50px;
-    font-size: 17px;
-    font-weight: bold;
+.dial div {
+    width: 180px; height: 180px; border-radius: 50%;
+    background: #0d1830;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
-div.stButton > button:hover {
-    background: #0096c7;
-    color: white;
-}
+.dial b { font-size: 3rem; font-weight: 600; }
+.dial span { font-size: .85rem; color: #9fb4d6; }
+.result h2 { font-size: 1.6rem; padding: 0; }
+.result p { color: #c3d3ee; margin: .5rem 0 0; }
 </style>
 """, unsafe_allow_html=True)
 
-model = joblib.load("rain_model.pkl")
 
-# Sidebar
+@st.cache_resource
+def load_model():
+    return joblib.load("rain_model.pkl")
+
+
+model = load_model()
+
 with st.sidebar:
-    st.markdown("## 🌧️ AI WEATHER")
-    st.markdown("---")
-    st.markdown("### Project Details")
+    st.markdown("## 🌧️ AI Weather")
     st.write("**Algorithm:** Random Forest")
     st.write("**Features:** 4")
     st.write("**Dataset:** 142,193 records")
-    st.markdown("---")
     st.caption("AI-Based Rain Prediction System")
 
-# Main heading
-st.markdown("# 🌦️ Rain Prediction Dashboard")
-st.markdown("### Intelligent Weather Prediction using Machine Learning")
-st.markdown("---")
+st.markdown("""
+<div class="hero">
+  <h1>Will it rain tomorrow?</h1>
+  <p>Set today's 3 pm weather readings and let the model decide.</p>
+</div>
+""", unsafe_allow_html=True)
 
-# Metrics
-a, b, c = st.columns(3)
-a.metric("🤖 Model", "Random Forest")
-b.metric("📊 Dataset", "142,193")
-c.metric("🌤️ Features", "4 Parameters")
-
-st.markdown("---")
-
-left, right = st.columns([1.3, 1])
+left, right = st.columns([1.2, 1], gap="large")
 
 with left:
-    st.markdown("## 🌡️ Weather Parameters")
-    st.write("Enter the weather details below.")
+    with st.form("weather"):
+        humidity = st.slider("💧 Humidity (%)", 0.0, 100.0, 70.0)
+        pressure = st.slider("🧭 Pressure (hPa)", 850.0, 1100.0, 1010.0)
+        temperature = st.slider("🌡️ Temperature (°C)", -10.0, 60.0, 28.0)
+        wind_speed = st.slider("💨 Wind speed (km/h)", 0.0, 200.0, 15.0)
+        predict = st.form_submit_button("Analyze weather", use_container_width=True)
 
-    humidity = st.number_input(
-        "💧 Humidity (%)", 0.0, 100.0, 70.0
-    )
-    pressure = st.number_input(
-        "🌡️ Pressure (hPa)", 850.0, 1100.0, 1010.0
-    )
-    temperature = st.number_input(
-        "🌡️ Temperature (°C)", -10.0, 60.0, 28.0
-    )
-    wind_speed = st.number_input(
-        "💨 Wind Speed (km/h)", 0.0, 200.0, 15.0
-    )
 
-    predict = st.button("🔍 ANALYZE WEATHER", use_container_width=True)
+def card(kind, value, label, color, title, text):
+    st.markdown(f"""
+<div class="result {kind}">
+  <div class="dial" style="--v:{value}; --c:{color};">
+    <div><b>{label}</b><span>chance of rain</span></div>
+  </div>
+  <h2>{title}</h2>
+  <p>{text}</p>
+</div>
+""", unsafe_allow_html=True)
+
 
 with right:
-    st.markdown("## 📡 Prediction Panel")
-
     if predict:
         data = pd.DataFrame([{
             "Humidity3pm": humidity,
             "Pressure3pm": pressure,
             "Temp3pm": temperature,
-            "WindSpeed3pm": wind_speed
+            "WindSpeed3pm": wind_speed,
         }])
-
         prediction = model.predict(data)[0]
+        yes_index = list(model.classes_).index("Yes")
+        chance = round(model.predict_proba(data)[0][yes_index] * 100)
 
         if prediction == "Yes":
-            st.error("🌧️ RAIN EXPECTED")
-            st.markdown("### Rain may occur tomorrow.")
+            card("rain", chance, f"{chance}%", "#8fd3ff",
+                 "🌧️ Rain expected", "Carry an umbrella tomorrow.")
         else:
-            st.success("☀️ NO RAIN EXPECTED")
-            st.markdown("### Rain is not expected tomorrow.")
+            card("clear", chance, f"{chance}%", "#ffc75a",
+                 "☀️ No rain expected", "Tomorrow looks dry.")
     else:
-        st.info("👆 Enter weather details and click Analyze Weather.")
-        st.markdown("### Waiting for prediction...")
+        card("", 0, "–", "#8fd3ff",
+             "Ready when you are", "Adjust the sliders, then analyze the weather.")
 
-st.markdown("---")
-st.caption("Built with Python • Scikit-learn • Random Forest • Streamlit")
+st.caption("Built with Python, Scikit-learn and Streamlit")
