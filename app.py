@@ -4,87 +4,91 @@ import joblib
 import pandas as pd
 
 st.set_page_config(
-    page_title="Rain Prediction System",
+    page_title="AI Rain Predictor",
     page_icon="🌧️",
     layout="wide"
 )
 
-# Professional CSS
 st.markdown("""
 <style>
 .stApp {
-    background-color: #f4f7fc;
+    background: linear-gradient(135deg, #081426, #102b46);
+    color: white;
 }
-.main-title {
-    font-size: 38px;
-    font-weight: 800;
+.block-container {
+    padding-top: 2rem;
+}
+h1, h2, h3, p, label {
+    color: white !important;
+}
+[data-testid="stSidebar"] {
+    background: #0b1d32;
+}
+[data-testid="stMetric"] {
+    background: #173653;
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid #285477;
+}
+div[data-baseweb="input"] input {
+    background: #eaf4ff;
     color: #102a43;
-    text-align: center;
-}
-.subtitle {
-    text-align: center;
-    color: #627d98;
-    font-size: 16px;
-}
-.section-title {
-    color: #102a43;
-    font-size: 23px;
-    font-weight: 700;
+    border-radius: 8px;
 }
 div.stButton > button {
-    background: #155eef;
+    background: linear-gradient(90deg, #00b4d8, #0077b6);
     color: white;
-    border-radius: 10px;
-    height: 48px;
-    width: 100%;
+    border: none;
+    border-radius: 12px;
+    height: 50px;
     font-size: 17px;
     font-weight: bold;
-    border: none;
 }
 div.stButton > button:hover {
-    background: #004eeb;
+    background: #0096c7;
     color: white;
 }
 </style>
 """, unsafe_allow_html=True)
 
-# Load model
 model = joblib.load("rain_model.pkl")
 
-# Header
-st.markdown('<div class="main-title">🌧️ Rain Prediction System</div>',
-            unsafe_allow_html=True)
-st.markdown(
-    '<div class="subtitle">AI-Powered Weather Prediction using Random Forest</div>',
-    unsafe_allow_html=True
-)
+# Sidebar
+with st.sidebar:
+    st.markdown("## 🌧️ AI WEATHER")
+    st.markdown("---")
+    st.markdown("### Project Details")
+    st.write("**Algorithm:** Random Forest")
+    st.write("**Features:** 4")
+    st.write("**Dataset:** 142,193 records")
+    st.markdown("---")
+    st.caption("AI-Based Rain Prediction System")
 
-st.divider()
+# Main heading
+st.markdown("# 🌦️ Rain Prediction Dashboard")
+st.markdown("### Intelligent Weather Prediction using Machine Learning")
+st.markdown("---")
 
-# Information cards
-col1, col2, col3 = st.columns(3)
+# Metrics
+a, b, c = st.columns(3)
+a.metric("🤖 Model", "Random Forest")
+b.metric("📊 Dataset", "142,193")
+c.metric("🌤️ Features", "4 Parameters")
 
-col1.metric("Algorithm", "Random Forest")
-col2.metric("Input Features", "4")
-col3.metric("Dataset Records", "142,193")
+st.markdown("---")
 
-st.divider()
+left, right = st.columns([1.3, 1])
 
-st.markdown('<div class="section-title">🌤️ Enter Weather Details</div>',
-            unsafe_allow_html=True)
+with left:
+    st.markdown("## 🌡️ Weather Parameters")
+    st.write("Enter the weather details below.")
 
-# Input fields
-col1, col2 = st.columns(2)
-
-with col1:
     humidity = st.number_input(
         "💧 Humidity (%)", 0.0, 100.0, 70.0
     )
     pressure = st.number_input(
         "🌡️ Pressure (hPa)", 850.0, 1100.0, 1010.0
     )
-
-with col2:
     temperature = st.number_input(
         "🌡️ Temperature (°C)", -10.0, 60.0, 28.0
     )
@@ -92,28 +96,30 @@ with col2:
         "💨 Wind Speed (km/h)", 0.0, 200.0, 15.0
     )
 
-st.write("")
+    predict = st.button("🔍 ANALYZE WEATHER", use_container_width=True)
 
-if st.button("🔍 Predict Rain"):
-    data = pd.DataFrame([{
-        "Humidity3pm": humidity,
-        "Pressure3pm": pressure,
-        "Temp3pm": temperature,
-        "WindSpeed3pm": wind_speed
-    }])
+with right:
+    st.markdown("## 📡 Prediction Panel")
 
-    prediction = model.predict(data)[0]
+    if predict:
+        data = pd.DataFrame([{
+            "Humidity3pm": humidity,
+            "Pressure3pm": pressure,
+            "Temp3pm": temperature,
+            "WindSpeed3pm": wind_speed
+        }])
 
-    st.divider()
-    st.markdown("### Prediction Result")
+        prediction = model.predict(data)[0]
 
-    if prediction == "Yes":
-        st.error("🌧️ YES! Rain is expected tomorrow!")
+        if prediction == "Yes":
+            st.error("🌧️ RAIN EXPECTED")
+            st.markdown("### Rain may occur tomorrow.")
+        else:
+            st.success("☀️ NO RAIN EXPECTED")
+            st.markdown("### Rain is not expected tomorrow.")
     else:
-        st.success("☀️ NO! Rain is not expected tomorrow!")
+        st.info("👆 Enter weather details and click Analyze Weather.")
+        st.markdown("### Waiting for prediction...")
 
-st.divider()
-
-st.caption(
-    "Developed using Python | Random Forest | Streamlit"
-)
+st.markdown("---")
+st.caption("Built with Python • Scikit-learn • Random Forest • Streamlit")
