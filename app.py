@@ -39,6 +39,10 @@ header[data-testid="stHeader"] { background: transparent; }
     margin-top: .75rem;
 }
 [data-testid="stFormSubmitButton"] button p { color: #07142b; font-weight: 600; }
+[data-testid="stDownloadButton"] button p,
+[data-testid="stButton"] button p { color: #07142b; }
+[data-testid="stDownloadButton"] button,
+[data-testid="stButton"] button { background: #8fd3ff; border: 0; border-radius: 999px; }
 [data-testid="stFormSubmitButton"] button:hover { background: #b9e4ff; }
 
 /* Result card */
@@ -173,6 +177,17 @@ with right:
         yes_index = list(model.classes_).index("Yes")
         chance = round(model.predict_proba(data)[0][yes_index] * 100)
 
+        st.session_state.setdefault("history", []).insert(0, {
+            "Time": pd.Timestamp.now(tz="Asia/Kolkata").strftime("%d-%m-%Y %H:%M"),
+            "City": city,
+            "Humidity (%)": humidity,
+            "Pressure (hPa)": pressure,
+            "Temp (°C)": temperature,
+            "Wind (km/h)": wind_speed,
+            "Rain chance (%)": chance,
+            "Result": "Rain" if prediction == "Yes" else "No rain",
+        })
+
         if prediction == "Yes":
             card("rain", chance, f"{chance}%", "#8fd3ff",
                  "🌧️ Rain expected", "Carry an umbrella tomorrow.")
@@ -182,5 +197,14 @@ with right:
     else:
         card("", 0, "–", "#8fd3ff",
              "Ready when you are", "Adjust the sliders, then analyze the weather.")
+
+if st.session_state.get("history"):
+    st.subheader("🕘 Prediction history")
+    history = pd.DataFrame(st.session_state.history)
+    st.dataframe(history, hide_index=True, use_container_width=True)
+    col1, col2 = st.columns(2)
+    col1.download_button("⬇️ Download CSV", history.to_csv(index=False).encode("utf-8-sig"),
+                         "rain_history.csv", "text/csv")
+    col2.button("🗑️ Clear history", on_click=lambda: st.session_state.pop("history", None))
 
 st.caption("Built with Python, Scikit-learn and Streamlit")
