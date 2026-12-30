@@ -2,6 +2,7 @@ import streamlit as st
 import joblib
 import pandas as pd
 import requests
+import streamlit.components.v1 as components
 
 st.set_page_config(page_title="AI Rain Predictor", page_icon="🌧️", layout="wide")
 
@@ -70,7 +71,7 @@ header[data-testid="stHeader"] { background: transparent; }
 .dial span { font-size: .85rem; color: #9fb4d6; }
 .result h2 { font-size: 1.6rem; padding: 0; }
 .result p { color: #c3d3ee; margin: .5rem 0 0; }
-[data-testid="stMetric"] * , [data-baseweb="tab"] p { color: #eef4ff; }
+[data-testid="stMetric"] * , [data-testid="stRadio"] p { color: #eef4ff; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -227,9 +228,10 @@ def safe_fetch(name):
 
 
 info = safe_fetch(city) if city else None
-week_tab, map_tab, compare_tab = st.tabs(["📈 7 days", "🗺️ City map", "⚖️ Compare cities"])
+view = st.radio("View", ["📈 7 days", "🗺️ City map", "⚖️ Compare cities"],
+                horizontal=True, label_visibility="collapsed")
 
-with week_tab:
+if view == "📈 7 days":
     if info:
         week = info["days"].assign(**{"Rain chance (%)": rain_chances(info["days"])}).set_index("Date")
         st.markdown("**Rain chance for the day after each date**")
@@ -237,11 +239,15 @@ with week_tab:
         st.markdown("**3 pm temperature (°C) and humidity (%)**")
         st.line_chart(week[["Temp3pm", "Humidity3pm"]])
 
-with map_tab:
+elif view == "🗺️ City map":
     if info:
-        st.map(pd.DataFrame({"lat": [info["lat"]], "lon": [info["lon"]]}), zoom=9)
+        lat, lon = info["lat"], info["lon"]
+        url = ("https://www.openstreetmap.org/export/embed.html"
+               f"?bbox={lon - 0.15},{lat - 0.1},{lon + 0.15},{lat + 0.1}"
+               f"&layer=mapnik&marker={lat},{lon}")
+        components.iframe(url, height=450)
 
-with compare_tab:
+else:
     other = st.text_input("Second city", "Bengaluru").strip()
     second = safe_fetch(other) if other else None
     if info and second:
