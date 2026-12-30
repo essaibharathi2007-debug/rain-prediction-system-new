@@ -1,4 +1,5 @@
 import streamlit as st
+import altair as alt
 import joblib
 import pandas as pd
 import requests
@@ -40,8 +41,10 @@ header[data-testid="stHeader"] { background: transparent; }
     margin-top: .75rem;
 }
 [data-testid="stFormSubmitButton"] button p { color: #07142b; font-weight: 600; }
+[data-testid="stLinkButton"] a p,
 [data-testid="stDownloadButton"] button p,
 [data-testid="stButton"] button p { color: #07142b; }
+[data-testid="stLinkButton"] a,
 [data-testid="stDownloadButton"] button,
 [data-testid="stButton"] button { background: #8fd3ff; border: 0; border-radius: 999px; }
 [data-testid="stFormSubmitButton"] button:hover { background: #b9e4ff; }
@@ -235,18 +238,27 @@ if view == "📈 7 days":
     if info:
         week = info["days"].assign(**{"Rain chance (%)": rain_chances(info["days"])}).set_index("Date")
         st.markdown("**Rain chance for the day after each date**")
-        st.bar_chart(week["Rain chance (%)"])
+        data = week.reset_index()
+        st.altair_chart(alt.Chart(data).mark_bar().encode(
+            x=alt.X("Date:O", title=None),
+            y=alt.Y("Rain chance (%):Q", scale=alt.Scale(domain=[0, 100])),
+        ), use_container_width=True)
         st.markdown("**3 pm temperature (°C) and humidity (%)**")
-        st.line_chart(week[["Temp3pm", "Humidity3pm"]])
+        st.altair_chart(alt.Chart(data).transform_fold(
+            ["Temp3pm", "Humidity3pm"], as_=["Reading", "Value"]
+        ).mark_line(point=True).encode(
+            x=alt.X("Date:O", title=None),
+            y=alt.Y("Value:Q", title=None),
+            color=alt.Color("Reading:N", title=None),
+        ), use_container_width=True)
 
 elif view == "🗺️ City map":
     if info:
         lat, lon = info["lat"], info["lon"]
-        url = ("https://www.openstreetmap.org/export/embed.html"
-               f"?bbox={lon - 0.15},{lat - 0.1},{lon + 0.15},{lat + 0.1}"
-               f"&layer=mapnik&marker={lat},{lon}")
+        url = f"https://maps.google.com/maps?q={lat},{lon}&z=12&output=embed"
         st.write(f'📍 {info["name"]} (lat {lat:.2f}, lon {lon:.2f})')
-        st.markdown(f"[Open this city in Google Maps](https://www.google.com/maps?q={lat},{lon})")
+        st.link_button("Open in Google Maps",
+                       f"https://www.google.com/maps/search/?api=1&query={lat},{lon}")
         components.iframe(url, height=450)
     else:
         st.info("Enter a valid city name above to see its map.")
